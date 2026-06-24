@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Dimension Jumper - Gamifikasi Transformasi Geometri SMP Kelas 9</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Glow effects for Sci-fi atmosphere */
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+        .glow-fuchsia {
+            box-shadow: 0 0 15px rgba(217, 70, 239, 0.4);
+        }
+        /* Custom scrollbar for game panels */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+    
+    <!-- HEADER BAR -->
+    <header class="bg-slate-900 border-b border-slate-800 py-3 px-6 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="bg-cyan-500/10 p-2 rounded-lg border border-cyan-500/30">
+                <i class="fa-solid fa-compass-drafting text-cyan-400 text-xl animate-spin-slow"></i>
+            </div>
+            <div>
+                <h1 class="text-lg md:text-xl font-bold font-orbitron tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-500">
+                    DIMENSION JUMPER
+                </h1>
+                <p class="text-xs text-slate-400 font-semibold uppercase tracking-widest hidden md:block">Transformasi Geometri • Misi Kelas IX</p>
+            </div>
+        </div>
+        
+        <!-- Stats Dashboard -->
+        <div class="flex items-center gap-4 md:gap-8">
+            <!-- HP Bar -->
+            <div class="flex flex-col items-end">
+                <span class="text-xs font-semibold text-rose-400 flex items-center gap-1">
+                    <i class="fa-solid fa-heart-pulse"></i> ENERGY CORES (HP)
+                </span>
+                <div class="w-24 md:w-36 bg-slate-850 h-3 rounded-full border border-rose-500/20 overflow-hidden mt-1">
+                    <div id="hp-bar" class="bg-gradient-to-r from-rose-500 to-red-600 h-full w-full transition-all duration-500"></div>
+                </div>
+            </div>
+            
+            <!-- Score Counter -->
+            <div class="bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-star text-amber-400"></i>
+                <div>
+                    <div class="text-[10px] text-slate-400 leading-none">SCORE</div>
+                    <div id="score-val" class="font-bold text-md font-orbitron text-amber-400">000</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME AREA -->
+    <main class="flex-1 flex flex-col lg:flex-row p-4 md:p-6 gap-6 max-w-7xl mx-auto w-full">
+        
+        <!-- LEFT: Visual Grid Workspace -->
+        <div class="flex-1 bg-slate-900/50 backdrop-blur rounded-2xl border border-slate-800 p-4 flex flex-col items-center justify-center glow-cyan min-h-[450px] lg:min-h-0 relative overflow-hidden">
+            <!-- Sci-fi decorative corner elements -->
+            <div class="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-cyan-500 rounded-tl-lg m-2 opacity-50"></div>
+            <div class="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-cyan-500 rounded-tr-lg m-2 opacity-50"></div>
+            <div class="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-cyan-500 rounded-bl-lg m-2 opacity-50"></div>
+            <div class="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-cyan-500 rounded-br-lg m-2 opacity-50"></div>
+
+            <!-- Canvas Grid Container -->
+            <div class="relative w-full aspect-square max-w-[480px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex justify-center items-center">
+                <canvas id="cartesianCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+                
+                <!-- Quick Map Coordinates Legend Overlay -->
+                <div class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur px-2 py-1 rounded text-[10px] text-slate-400 font-mono border border-slate-700 pointer-events-none">
+                    Skala: 1 petak = 1 satuan
+                </div>
+            </div>
+            
+            <!-- Real-time Status Log Display -->
+            <div class="w-full max-w-[480px] mt-4 bg-slate-950/80 rounded-xl border border-slate-800 p-3 flex items-center justify-between font-mono text-xs">
+                <div class="flex items-center gap-2">
+                    <span id="coord-status-indicator" class="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse"></span>
+                    <span id="coord-status-text" class="text-cyan-400">Menunggu kalkulasi koordinat...</span>
+                </div>
+                <div id="live-coords" class="text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                    Posisi: (x: ?, y: ?)
+                </div>
+            </div>
+        </div>
+
+
+        <!-- RIGHT: Mission Dashboard & Interactive Controls -->
+        <div class="w-full lg:w-[420px] flex flex-col gap-4">
+            
+            <!-- Mission Card -->
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-slate-800 p-5 glow-fuchsia relative">
+                <!-- Level Indicator Tab -->
+                <div class="absolute -top-3 left-4 bg-fuchsia-600 px-3 py-0.5 rounded-full text-xs font-bold font-orbitron tracking-wide text-white uppercase shadow-md shadow-fuchsia-600/20" id="level-badge">
+                    STAGE 1: TRANSLASI
+                </div>
+                
+                <h3 id="mission-title" class="text-lg font-bold font-orbitron mt-2 mb-2 text-fuchsia-400">
+                    Evakuasi Armada Penyelamat
+                </h3>
+                <p id="mission-desc" class="text-sm text-slate-300 leading-relaxed mb-4">
+                    Kapal induk kita terjebak di koordinat <span class="font-bold text-cyan-400 font-mono" id="start-node">A(2, 3)</span>. Geser kapal induk menuju Wormhole Penyelamat di koordinat <span class="font-bold text-emerald-400 font-mono" id="target-node">A'( -4, -1 )</span> untuk lolos dari kejaran Glitch!
+                </p>
+
+                <!-- Educational Info / Formula Box (Dynamic) -->
+                <div class="bg-slate-950/90 rounded-xl border border-cyan-500/20 p-3 mb-4 flex items-start gap-3">
+                    <div class="bg-cyan-500/10 p-2 rounded-lg text-cyan-400 text-sm border border-cyan-500/30">
+                        <i class="fa-solid fa-microchip"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-cyan-400 font-orbitron tracking-wider">CHIP PENGETAHUAN (RUMUS)</div>
+                        <p id="formula-text" class="text-xs text-slate-400 font-mono mt-1">
+                            Translasi T(a, b) menggeser titik: A(x, y) &rarr; A'(x + a, y + b)
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Interactive Control Panel (Swaps depending on current level) -->
+            <div id="controls-container" class="bg-slate-900/50 backdrop-blur rounded-2xl border border-slate-800 p-5 flex flex-col justify-between flex-1 min-h-[300px]">
+                
+                <div id="input-fields-area">
+                    <h4 class="text-sm font-bold font-orbitron uppercase text-slate-400 tracking-wider mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-gamepad text-cyan-400"></i> Navigasi Dimensi
+                    </h4>
+                    
+                    <!-- DYNAMIC INPUT FOR TRANSLATION (L1) -->
+                    <div id="level-translasi-controls" class="space-y-4">
+                        <p class="text-xs text-slate-400">Tentukan nilai pergeseran horizontal (a) dan vertikal (b):</p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-mono text-slate-400 mb-1">Geser Kanan/Kiri (a):</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="range" min="-10" max="10" value="0" id="trans-a" class="w-full accent-cyan-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                                    <span id="trans-a-val" class="font-mono bg-slate-950 px-2.5 py-1 rounded text-cyan-400 border border-slate-800 text-sm min-w-[36px] text-center">0</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-mono text-slate-400 mb-1">Geser Atas/Bawah (b):</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="range" min="-10" max="10" value="0" id="trans-b" class="w-full accent-cyan-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                                    <span id="trans-b-val" class="font-mono bg-slate-950 px-2.5 py-1 rounded text-cyan-400 border border-slate-800 text-sm min-w-[36px] text-center">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DYNAMIC INPUT FOR REFLECTION (L2) -->
+                    <div id="level-refleksi-controls" class="space-y-4 hidden">
+                        <p class="text-xs text-slate-400">Pilih garis cermin (Garis Refleksi) untuk memantulkan perisai laser:</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="selectReflection('x')" class="ref-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1">
+                                <span class="text-cyan-400 font-bold">Sumbu-X</span>
+                                <span class="text-[10px] text-slate-500">(x, -y)</span>
+                            </button>
+                            <button onclick="selectReflection('y')" class="ref-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1">
+                                <span class="text-cyan-400 font-bold">Sumbu-Y</span>
+                                <span class="text-[10px] text-slate-500">(-x, y)</span>
+                            </button>
+                            <button onclick="selectReflection('y=x')" class="ref-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1">
+                                <span class="text-fuchsia-400 font-bold">Garis y = x</span>
+                                <span class="text-[10px] text-slate-500">(y, x)</span>
+                            </button>
+                            <button onclick="selectReflection('y=-x')" class="ref-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1">
+                                <span class="text-fuchsia-400 font-bold">Garis y = -x</span>
+                                <span class="text-[10px] text-slate-500">(-y, -x)</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="selected-reflection" value="">
+                    </div>
+
+                    <!-- DYNAMIC INPUT FOR ROTATION (L3) -->
+                    <div id="level-rotasi-controls" class="space-y-4 hidden">
+                        <p class="text-xs text-slate-400">Tentukan arah dan besaran rotasi dari Kunci Dimensi (Pusat O(0,0)):</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="selectRotation(90)" class="rot-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1">
+                                <span class="text-cyan-400 font-bold">90° Berlawanan</span>
+                                <span class="text-[10px] text-slate-500">(-y, x)</span>
+                            </button>
+                            <button onclick="selectRotation(-90)" class="rot-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1">
+                                <span class="text-cyan-400 font-bold">90° Searah</span>
+                                <span class="text-[10px] text-slate-500">(y, -x)</span>
+                            </button>
+                            <button onclick="selectRotation(180)" class="rot-btn border border-slate-700 bg-slate-950 hover:bg-slate-800 active:scale-95 transition-all py-3 px-2 rounded-xl text-xs font-mono flex flex-col items-center gap-1 col-span-2">
+                                <span class="text-fuchsia-400 font-bold">180° Rotasi</span>
+                                <span class="text-[10px] text-slate-500">(-x, -y)</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="selected-rotation" value="">
+                    </div>
+
+                    <!-- DYNAMIC INPUT FOR DILATION (L4) -->
+                    <div id="level-dilatasi-controls" class="space-y-4 hidden">
+                        <p class="text-xs text-slate-400">Atur Faktor Skala (k) untuk meregangkan perisai kuantum (Pusat O(0,0)):</p>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-mono text-slate-400 mb-1">Faktor Skala (k):</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="range" min="-3" max="3" step="0.5" value="1" id="dil-k" class="w-full accent-fuchsia-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                                    <span id="dil-k-val" class="font-mono bg-slate-950 px-2.5 py-1 rounded text-fuchsia-400 border border-slate-800 text-sm min-w-[42px] text-center">1</span>
+                                </div>
+                            </div>
+                            <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 text-[10px] leading-relaxed text-slate-400">
+                                💡 <strong class="text-slate-300">Tips Kelas 9:</strong> Faktor skala positif memperbesar ke arah yang sama, faktor skala negatif membalikkan arah gambar (melalui pusat dilatasi).
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DYNAMIC INPUT FOR FINAL BOSS (L5) -->
+                    <div id="level-komposisi-controls" class="space-y-4 hidden">
+                        <p class="text-xs text-slate-400 font-medium text-amber-400">KOMPOSISI TRANSFORMASI (Dua langkah gabungan!)</p>
+                        <div class="space-y-3">
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <div class="text-[11px] text-slate-400 font-mono mb-1">Langkah 1: Refleksi Cermin</div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button onclick="selectCompRef('x')" class="comp-ref-btn py-1.5 px-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs font-mono">Sumbu-X</button>
+                                    <button onclick="selectCompRef('y')" class="comp-ref-btn py-1.5 px-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs font-mono">Sumbu-Y</button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="comp-ref-val" value="">
+
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <div class="text-[11px] text-slate-400 font-mono mb-1">Langkah 2: Geser Koordinat (Translasi)</div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] text-slate-500 font-mono">a:</span>
+                                        <input type="number" id="comp-trans-a" value="0" min="-10" max="10" class="w-full bg-slate-900 border border-slate-850 px-2 py-1 rounded text-xs font-mono text-cyan-400 text-center">
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] text-slate-500 font-mono">b:</span>
+                                        <input type="number" id="comp-trans-b" value="0" min="-10" max="10" class="w-full bg-slate-900 border border-slate-850 px-2 py-1 rounded text-xs font-mono text-cyan-400 text-center">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Action Button -->
+                <button id="jump-btn" class="w-full mt-6 bg-gradient-to-r from-cyan-500 via-teal-500 to-fuchsia-600 hover:from-cyan-400 hover:via-teal-400 hover:to-fuchsia-500 active:scale-[0.98] transition-all py-3.5 px-6 rounded-xl font-bold font-orbitron text-sm tracking-widest text-slate-950 uppercase shadow-lg shadow-cyan-500/10 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bolt"></i> LAKUKAN LOMPATAN DIMENSI!
+                </button>
+            </div>
+        </div>
+    </main>
+
+
+    <!-- CUSTOM BANNER/DIALOG POPUPS (No native Alerts) -->
+    <div id="game-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex justify-center items-center z-50 p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl relative glow-cyan">
+            <div id="modal-icon" class="text-5xl text-cyan-400 mb-4 animate-bounce">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h2 id="modal-title" class="text-xl font-bold font-orbitron tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-500 mb-3">
+                Misi Selesai!
+            </h2>
+            <p id="modal-body" class="text-slate-300 text-sm leading-relaxed mb-6">
+                Selamat! Kamu berhasil menavigasi koordinat dengan akurasi 100%. Tim penyelamat berhasil melarikan diri!
+            </p>
+            <button id="modal-action-btn" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold font-orbitron py-3 rounded-xl transition-all tracking-wider text-xs">
+                LANJUT KE MISI BERIKUTNYA
+            </button>
+        </div>
+    </div>
+
+    <!-- INTRODUCTION CARD (Appears on first load) -->
+    <div id="intro-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex justify-center items-center z-50 p-4">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl relative glow-fuchsia">
+            <div class="text-center mb-6">
+                <span class="text-xs bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 font-bold px-3 py-1 rounded-full uppercase tracking-widest font-orbitron">MISSION LOG</span>
+                <h2 class="text-2xl md:text-3xl font-extrabold font-orbitron mt-3 tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-400 to-fuchsia-500">
+                    THE DIMENSION JUMPER
+                </h2>
+                <p class="text-xs text-slate-400 font-mono mt-1">Simulasi Petualangan Matematika Kelas IX</p>
+            </div>
+            
+            <div class="space-y-4 text-sm text-slate-300 leading-relaxed mb-6">
+                <p>
+                    🌌 <strong class="text-white">Alur Cerita:</strong> Jagat raya sedang terancam hancur oleh kegagalan sistem dimensi bernama <em class="text-rose-400">The Glitch</em>. Satu-satunya kru yang bisa memperbaikinya adalah timmu!
+                </p>
+                <p>
+                    Sebagai navigatormu, kamu dibekali alat pengendali <strong class="text-cyan-400">Transformasi Geometri</strong>. Kamu ditugaskan untuk menggeser (Translasi), memantulkan (Refleksi), memutar (Rotasi), dan mengubah skala (Dilatasi) objek dimensi di bidang Kartesius demi mencapai target pengamanan.
+                </p>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center gap-3">
+                    <i class="fa-solid fa-gamepad text-amber-400 text-lg"></i>
+                    <p class="text-xs text-slate-400 font-medium">Jawab koordinat dengan benar untuk menjaga stabilitas daya <strong class="text-rose-400">Energy Cores</strong>. Hati-hati, jika energi habis, dimensi akan tertutup selamanya!</p>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full bg-gradient-to-r from-cyan-500 to-fuchsia-600 hover:from-cyan-400 hover:to-fuchsia-500 text-slate-950 font-black font-orbitron py-4 rounded-xl transition-all tracking-widest text-sm shadow-lg shadow-fuchsia-500/15">
+                MULAI OPERASI DIMENSI!
+            </button>
+        </div>
+    </div>
+
+    <!-- AUDIO TOGGLE FLOATER -->
+    <button onclick="toggleMute()" id="mute-btn" class="fixed bottom-4 right-4 bg-slate-900 border border-slate-800 p-3 rounded-full hover:bg-slate-800 transition-all z-20 text-cyan-400 text-sm glow-cyan">
+        <i id="mute-icon" class="fa-solid fa-volume-high"></i>
+    </button>
+
+    <!-- FOOTER INFO -->
+    <footer class="py-4 text-center text-[10px] text-slate-500 border-t border-slate-900 mt-auto">
+        Dimension Jumper App • Dirancang untuk Pembelajaran Aktif Matematika Kelas 9 SMP.
+    </footer>
+
+
+    <script>
+        // --- SOUND GENERATOR (Web Audio API for pure synth SFX) ---
+        let audioMuted = false;
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+        }
+
+        function playSound(type) {
+            if (audioMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'success') {
+                // Neon power up sound
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.35);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else if (type === 'fail') {
+                // Low power glitch sound
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(70, now + 0.4);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'click') {
+                // Digital beep
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'victory') {
+                // Epic chord
+                const notes = [261.63, 329.63, 392.00, 523.25]; // C major chord
+                notes.forEach((freq, idx) => {
+                    const oscNode = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    oscNode.type = 'sine';
+                    oscNode.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    oscNode.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    gainNode.gain.setValueAtTime(0.05, now + idx * 0.1);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+                    oscNode.start(now + idx * 0.1);
+                    oscNode.stop(now + 1.0);
+                });
+            }
+        }
+
+        function toggleMute() {
+            audioMuted = !audioMuted;
+            const icon = document.getElementById('mute-icon');
+            if (audioMuted) {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500';
+            } else {
+                icon.className = 'fa-solid fa-volume-high text-cyan-400';
+                playSound('click');
+            }
+        }
+
+        // --- STREAMING_CHUNK: Initializing state variables... ---
+
+        // GAME STATE ENGINE
+        let currentLevel = 1;
+        let score = 0;
+        let playerHP = 100;
+        
+        // Coordinates and levels configurations
+        // SMP Grade 9 Standard curriculum transformations
+        const levels = {
+            1: {
+                title: "Evakuasi Armada Penyelamat",
+                desc: "Kapal penyelamat di koordinat <span class='font-bold text-cyan-400 font-mono'>A(2, 3)</span> harus melompat ke Wormhole aman di <span class='font-bold text-emerald-400 font-mono'>A'(-4, -1)</span>. Cari nilai translasi T(a, b) yang tepat!",
+                formula: "Translasi T(a, b) menggeser titik: A(x, y) &rarr; A'(x + a, y + b)",
+                badge: "STAGE 1: TRANSLASI (Pergeseran)",
+                type: "translasi",
+                startPoint: { x: 2, y: 3 },
+                targetPoint: { x: -4, y: -1 },
+                characterType: "rocket",
+                validate: function() {
+                    const a = parseInt(document.getElementById('trans-a').value);
+                    const b = parseInt(document.getElementById('trans-b').value);
+                    const calculatedX = this.startPoint.x + a;
+                    const calculatedY = this.startPoint.y + b;
+                    return (calculatedX === this.targetPoint.x && calculatedY === this.targetPoint.y);
+                },
+                getCalculated: function() {
+                    const a = parseInt(document.getElementById('trans-a').value);
+                    const b = parseInt(document.getElementById('trans-b').value);
+                    return { x: this.startPoint.x + a, y: this.startPoint.y + b };
+                },
+                getStepDescription: function() {
+                    const a = parseInt(document.getElementById('trans-a').value);
+                    const b = parseInt(document.getElementById('trans-b').value);
+                    return `Ditranslasikan dengan T(${a}, ${b})`;
+                }
+            },
+            2: {
+                title: "Pantulan Perisai Laser",
+                desc: "Ancaman asteroid mendatangi kapal induk di koordinat <span class='font-bold text-cyan-400 font-mono'>B(4, -3)</span>. Tembakkan laser pemantul dan cari garis refleksi (cermin) agar koordinat akhirnya memantul tepat ke pemancar pelindung di <span class='font-bold text-emerald-400 font-mono'>B'(-3, 4)</span>!",
+                formula: "Garis refleksi: Sumbu-X (x,-y) | Sumbu-Y (-x,y) | y = x (y,x) | y = -x (-y,-x)",
+                badge: "STAGE 2: REFLEKSI (Pencerminan)",
+                type: "refleksi",
+                startPoint: { x: 4, y: -3 },
+                targetPoint: { x: -3, y: 4 },
+                characterType: "laser",
+                validate: function() {
+                    const ref = document.getElementById('selected-reflection').value;
+                    if (!ref) return false;
+                    const calculated = this.calculateRef(ref);
+                    return (calculated.x === this.targetPoint.x && calculated.y === this.targetPoint.y);
+                },
+                calculateRef: function(ref) {
+                    const x = this.startPoint.x;
+                    const y = this.startPoint.y;
+                    if (ref === 'x') return { x: x, y: -y };
+                    if (ref === 'y') return { x: -x, y: y };
+                    if (ref === 'y=x') return { x: y, y: x };
+                    if (ref === 'y=-x') return { x: -y, y: -x };
+                    return { x: x, y: y };
+                },
+                getCalculated: function() {
+                    const ref = document.getElementById('selected-reflection').value;
+                    return this.calculateRef(ref);
+                },
+                getStepDescription: function() {
+                    const ref = document.getElementById('selected-reflection').value;
+                    if (!ref) return "Belum memilih cermin";
+                    return `Direfleksikan terhadap garis ${ref}`;
+                }
+            },
+            3: {
+                title: "Kombinasi Kunci Ruang-Waktu",
+                desc: "Untuk menyegel portal dimensional Glitch, kita harus memutar Kunci Segitiga dengan titik pusat putar O(0,0). Koordinat ujung kunci berada di <span class='font-bold text-cyan-400 font-mono'>P(5, 2)</span>. Putar sejauh berapa derajat agar pas dengan segel di koordinat <span class='font-bold text-emerald-400 font-mono'>P'(-2, 5)</span>?",
+                formula: "Rotasi pusat O(0,0): 90° CCW (-y, x) | 90° CW (y, -x) | 180° (-x, -y)",
+                badge: "STAGE 3: ROTASI (Perputaran)",
+                type: "rotasi",
+                startPoint: { x: 5, y: 2 },
+                targetPoint: { x: -2, y: 5 },
+                characterType: "key",
+                validate: function() {
+                    const deg = parseInt(document.getElementById('selected-rotation').value);
+                    if (!deg) return false;
+                    const calculated = this.calculateRot(deg);
+                    return (calculated.x === this.targetPoint.x && calculated.y === this.targetPoint.y);
+                },
+                calculateRot: function(deg) {
+                    const x = this.startPoint.x;
+                    const y = this.startPoint.y;
+                    if (deg === 90) return { x: -y, y: x };     // 90° Berlawanan jarum jam
+                    if (deg === -90) return { x: y, y: -x };    // 90° Searah jarum jam
+                    if (deg === 180) return { x: -x, y: -y };   // 180°
+                    return { x: x, y: y };
+                },
+                getCalculated: function() {
+                    const deg = parseInt(document.getElementById('selected-rotation').value);
+                    return this.calculateRot(deg);
+                },
+                getStepDescription: function() {
+                    const deg = parseInt(document.getElementById('selected-rotation').value);
+                    if (!deg) return "Belum memilih sudut rotasi";
+                    return `Dirotasi sebesar ${deg}° dengan pusat O(0,0)`;
+                }
+            },
+            4: {
+                title: "Satelit Pembesar Dimensi",
+                desc: "Kapal pengintai mini berada di koordinat <span class='font-bold text-cyan-400 font-mono'>Q(-3, 2)</span>. Agar tidak terlihat di pemindai musuh, kita harus merubah skalanya dengan pusat dilatasi O(0,0) sehingga koordinat bayangannya berakhir di <span class='font-bold text-emerald-400 font-mono'>Q'(6, -4)</span>. Pilih faktor skala k yang tepat!",
+                formula: "Dilatasi pusat O(0,0) dengan faktor k: Q(x, y) &rarr; Q'(kx, ky)",
+                badge: "STAGE 4: DILATASI (Perkalian Skala)",
+                type: "dilatasi",
+                startPoint: { x: -3, y: 2 },
+                targetPoint: { x: 6, y: -4 },
+                characterType: "drone",
+                validate: function() {
+                    const k = parseFloat(document.getElementById('dil-k').value);
+                    const calculatedX = Math.round(this.startPoint.x * k * 10) / 10;
+                    const calculatedY = Math.round(this.startPoint.y * k * 10) / 10;
+                    return (calculatedX === this.targetPoint.x && calculatedY === this.targetPoint.y);
+                },
+                getCalculated: function() {
+                    const k = parseFloat(document.getElementById('dil-k').value);
+                    return { x: this.startPoint.x * k, y: this.startPoint.y * k };
+                },
+                getStepDescription: function() {
+                    const k = parseFloat(document.getElementById('dil-k').value);
+                    return `Didilatasi dengan faktor skala k = ${k}`;
+                }
+            },
+            5: {
+                title: "Pertempuran Terakhir (Final Boss)",
+                desc: "Lawan bos utama Glitch! Untuk melancarkan serangan kejutan, koordinat peluru plasma harus diluncurkan dari <span class='font-bold text-cyan-400 font-mono'>X(-4, -2)</span>. Rekayasa peluru dengan 2 tahap: Refleksikan terhadap sumbu tertentu, lalu translasikan dengan T(a,b) agar menghantam titik kelemahan bos di <span class='font-bold text-emerald-400 font-mono'>X'(4, 5)</span>!",
+                formula: "Komposisi: Refleksi terlebih dahulu, lalu hasil bayangannya ditranslasikan.",
+                badge: "STAGE 5: KOMPOSISI (Gabungan)",
+                type: "komposisi",
+                startPoint: { x: -4, y: -2 },
+                targetPoint: { x: 4, y: 5 },
+                characterType: "plasma",
+                validate: function() {
+                    const ref = document.getElementById('comp-ref-val').value;
+                    const a = parseInt(document.getElementById('comp-trans-a').value) || 0;
+                    const b = parseInt(document.getElementById('comp-trans-b').value) || 0;
+                    if (!ref) return false;
+                    
+                    // Step 1: Reflection
+                    const p1 = this.calculateRef(ref);
+                    // Step 2: Translation
+                    const calculatedX = p1.x + a;
+                    const calculatedY = p1.y + b;
+                    
+                    return (calculatedX === this.targetPoint.x && calculatedY === this.targetPoint.y);
+                },
+                calculateRef: function(ref) {
+                    const x = this.startPoint.x;
+                    const y = this.startPoint.y;
+                    if (ref === 'x') return { x: x, y: -y };
+                    if (ref === 'y') return { x: -x, y: y };
+                    return { x: x, y: y };
+                },
+                getCalculated: function() {
+                    const ref = document.getElementById('comp-ref-val').value;
+                    const a = parseInt(document.getElementById('comp-trans-a').value) || 0;
+                    const b = parseInt(document.getElementById('comp-trans-b').value) || 0;
+                    if (!ref) return this.startPoint;
+                    const p1 = this.calculateRef(ref);
+                    return { x: p1.x + a, y: p1.y + b };
+                },
+                getStepDescription: function() {
+                    const ref = document.getElementById('comp-ref-val').value;
+                    const a = parseInt(document.getElementById('comp-trans-a').value) || 0;
+                    const b = parseInt(document.getElementById('comp-trans-b').value) || 0;
+                    return `Refleksi Sumbu-${ref.toUpperCase()} lalu translasi T(${a}, ${b})`;
+                }
+            }
+        };
+
+        // --- STREAMING_CHUNK: Coding the Cartesian grid renderer... ---
+
+        // CANVAS INTERACTIVE DESIGN
+        const canvas = document.getElementById('cartesianCanvas');
+        const ctx = canvas.getContext('2d');
+        const gridRange = 10; // Cartesian goes -10 to 10
+        let scale = 1;
+
+        function initCanvas() {
+            // Make the canvas sharp on retina/high DPI displays
+            const dpr = window.devicePixelRatio || 1;
+            const size = Math.min(canvas.parentElement.clientWidth, 480);
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
+            ctx.scale(dpr, dpr);
+            scale = size / (gridRange * 2 + 2); // padding margin
+            drawGrid();
+        }
+
+        // Convert cartesian coordinate to canvas pixels
+        function toPixel(gridX, gridY) {
+            const size = canvas.width / (window.devicePixelRatio || 1);
+            const center = size / 2;
+            const px = center + (gridX * scale);
+            const py = center - (gridY * scale); // in canvas Y goes down
+            return { x: px, y: py };
+        }
+
+        // Convert canvas pixels to cartesian coordinate
+        function toGrid(pixelX, pixelY) {
+            const size = canvas.width / (window.devicePixelRatio || 1);
+            const center = size / 2;
+            const gx = Math.round((pixelX - center) / scale);
+            const gy = Math.round((center - pixelY) / scale);
+            return { x: gx, y: gy };
+        }
+
+        function drawGrid() {
+            const size = canvas.width / (window.devicePixelRatio || 1);
+            const center = size / 2;
+            ctx.clearRect(0, 0, size, size);
+
+            // 1. Draw Grid Lines
+            ctx.lineWidth = 1;
+            for (let i = -gridRange; i <= gridRange; i++) {
+                ctx.beginPath();
+                // Vertical lines
+                const pVert1 = toPixel(i, -gridRange);
+                const pVert2 = toPixel(i, gridRange);
+                ctx.moveTo(pVert1.x, pVert1.y);
+                ctx.lineTo(pVert2.x, pVert2.y);
+                if (i === 0) {
+                    ctx.strokeStyle = 'rgba(6, 182, 212, 0.8)'; // Cyan primary axis
+                    ctx.lineWidth = 2.5;
+                } else {
+                    ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)'; // Dark grid
+                    ctx.lineWidth = 1;
+                }
+                ctx.stroke();
+
+                ctx.beginPath();
+                // Horizontal lines
+                const pHorz1 = toPixel(-gridRange, i);
+                const pHorz2 = toPixel(gridRange, i);
+                ctx.moveTo(pHorz1.x, pHorz1.y);
+                ctx.lineTo(pHorz2.x, pHorz2.y);
+                if (i === 0) {
+                    ctx.strokeStyle = 'rgba(6, 182, 212, 0.8)'; // Cyan primary axis
+                    ctx.lineWidth = 2.5;
+                } else {
+                    ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)'; // Dark grid
+                    ctx.lineWidth = 1;
+                }
+                ctx.stroke();
+            }
+
+            // 2. Draw Coordinates Label numbers
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            for (let i = -gridRange; i <= gridRange; i++) {
+                if (i === 0) continue;
+                // X label numbers
+                const pX = toPixel(i, -0.6);
+                ctx.fillText(i, pX.x, pX.y);
+                
+                // Y label numbers
+                const pY = toPixel(0.6, i);
+                ctx.fillText(i, pY.x, pY.y);
+            }
+            
+            // Draw origin O label
+            const pO = toPixel(-0.5, -0.5);
+            ctx.fillText("0", pO.x, pO.y);
+
+            // Draw Target point
+            const activeLevel = levels[currentLevel];
+            const pTarget = toPixel(activeLevel.targetPoint.x, activeLevel.targetPoint.y);
+            
+            // Draw pulsing target aura
+            const pulseRadius = 12 + Math.sin(Date.now() / 150) * 3;
+            ctx.beginPath();
+            ctx.arc(pTarget.x, pTarget.y, pulseRadius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.15)'; // Emerald transparent pulse
+            ctx.fill();
+            
+            // Outer target ring
+            ctx.beginPath();
+            ctx.arc(pTarget.x, pTarget.y, 8, 0, Math.PI * 2);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Inner target dot
+            ctx.beginPath();
+            ctx.arc(pTarget.x, pTarget.y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#10b981';
+            ctx.fill();
+
+            // Target Text ID (A', B', etc.)
+            let targetLabel = "A'";
+            if (currentLevel === 2) targetLabel = "B'";
+            if (currentLevel === 3) targetLabel = "P'";
+            if (currentLevel === 4) targetLabel = "Q'";
+            if (currentLevel === 5) targetLabel = "X'";
+            ctx.fillStyle = '#10b981';
+            ctx.font = 'bold 12px Orbitron';
+            ctx.fillText(targetLabel, pTarget.x + 18, pTarget.y - 12);
+
+            // 3. Draw mirror lines visualization for Refleksi
+            if (currentLevel === 2) {
+                const selectedRef = document.getElementById('selected-reflection').value;
+                if (selectedRef) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(217, 70, 239, 0.8)'; // Glow fuchsia
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    if (selectedRef === 'x') {
+                        const p1 = toPixel(-10, 0);
+                        const p2 = toPixel(10, 0);
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                    } else if (selectedRef === 'y') {
+                        const p1 = toPixel(0, -10);
+                        const p2 = toPixel(0, 10);
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                    } else if (selectedRef === 'y=x') {
+                        const p1 = toPixel(-10, -10);
+                        const p2 = toPixel(10, 10);
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                    } else if (selectedRef === 'y=-x') {
+                        const p1 = toPixel(-10, 10);
+                        const p2 = toPixel(10, -10);
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // 4. Draw Current calculated/Interactive jump target
+            const calculated = activeLevel.getCalculated();
+            if (calculated && (calculated.x !== activeLevel.startPoint.x || calculated.y !== activeLevel.startPoint.y)) {
+                const pCalc = toPixel(calculated.x, calculated.y);
+                ctx.beginPath();
+                ctx.arc(pCalc.x, pCalc.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(6, 182, 212, 0.4)';
+                ctx.fill();
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            // 5. Draw Player Character
+            const pStart = toPixel(activeLevel.startPoint.x, activeLevel.startPoint.y);
+            drawCharacter(pStart.x, pStart.y, activeLevel.characterType);
+        }
+
+        // SVG Drawings styled dynamically on canvas
+        function drawCharacter(cx, cy, type) {
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            if (type === 'rocket') {
+                // Rocket Ship design for Translasi
+                ctx.fillStyle = '#06b6d4';
+                ctx.beginPath();
+                ctx.moveTo(0, -14); // Nose
+                ctx.lineTo(7, 6);   // Wing R
+                ctx.lineTo(3, 3);
+                ctx.lineTo(-3, 3);
+                ctx.lineTo(-7, 6);  // Wing L
+                ctx.closePath();
+                ctx.fill();
+                
+                // Thrust fire
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(-3, 4);
+                ctx.lineTo(0, 10 + Math.sin(Date.now() / 50) * 3);
+                ctx.lineTo(3, 4);
+                ctx.closePath();
+                ctx.fill();
+            } else if (type === 'laser') {
+                // Shield / Mirror Laser emitter
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(0, 0, 3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'key') {
+                // Key shaped Poligon for Rotasi
+                ctx.fillStyle = '#d946ef';
+                ctx.beginPath();
+                ctx.moveTo(0, -10);
+                ctx.lineTo(8, 2);
+                ctx.lineTo(-8, 2);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.strokeStyle = '#d946ef';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 5, 4, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (type === 'drone') {
+                // Spherical Drone for Dilatasi
+                ctx.strokeStyle = '#a855f7';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                ctx.stroke();
+                // Outer antennas
+                ctx.beginPath();
+                ctx.moveTo(-7, 0); ctx.lineTo(-11, 0);
+                ctx.moveTo(7, 0); ctx.lineTo(11, 0);
+                ctx.strokeStyle = '#c084fc';
+                ctx.stroke();
+            } else {
+                // Plasma bomb for Komposisi final boss
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Pulsing ring
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 12 + Math.sin(Date.now() / 80) * 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Character Text label (A, B, etc.)
+            let charLabel = "A";
+            if (currentLevel === 2) charLabel = "B";
+            if (currentLevel === 3) charLabel = "P";
+            if (currentLevel === 4) charLabel = "Q";
+            if (currentLevel === 5) charLabel = "X";
+            ctx.fillStyle = '#06b6d4';
+            ctx.font = 'bold 12px Orbitron';
+            ctx.fillText(charLabel, 15, -12);
+
+            ctx.restore();
+        }
+
+        // Loop animation to keep visual pulse active
+        function animationLoop() {
+            drawGrid();
+            requestAnimationFrame(animationLoop);
+        }
+
+        // --- STREAMING_CHUNK: Implementing the transformation calculations and UI interaction handlers... ---
+
+        // Level controls setup switcher
+        function renderActiveLevelPanel() {
+            // Hide all level panel controls
+            document.getElementById('level-translasi-controls').classList.add('hidden');
+            document.getElementById('level-refleksi-controls').classList.add('hidden');
+            document.getElementById('level-rotasi-controls').classList.add('hidden');
+            document.getElementById('level-dilatasi-controls').classList.add('hidden');
+            document.getElementById('level-komposisi-controls').classList.add('hidden');
+
+            const active = levels[currentLevel];
+            
+            // Show appropriate inputs
+            if (currentLevel === 1) {
+                document.getElementById('level-translasi-controls').classList.remove('hidden');
+            } else if (currentLevel === 2) {
+                document.getElementById('level-refleksi-controls').classList.remove('hidden');
+            } else if (currentLevel === 3) {
+                document.getElementById('level-rotasi-controls').classList.remove('hidden');
+            } else if (currentLevel === 4) {
+                document.getElementById('level-dilatasi-controls').classList.remove('hidden');
+            } else if (currentLevel === 5) {
+                document.getElementById('level-komposisi-controls').classList.remove('hidden');
+            }
+
+            // Update Text descriptions
+            document.getElementById('level-badge').innerText = active.badge;
+            document.getElementById('mission-title').innerText = active.title;
+            document.getElementById('mission-desc').innerHTML = active.desc;
+            document.getElementById('formula-text').innerHTML = active.formula;
+            
+            let label = "A";
+            if (currentLevel === 2) label = "B";
+            if (currentLevel === 3) label = "P";
+            if (currentLevel === 4) label = "Q";
+            if (currentLevel === 5) label = "X";
+            
+            document.getElementById('coord-status-text').innerText = `Kalkulasi transformasi objek ${label}...`;
+        }
+
+        // Interactive Sliders Update Listeners
+        document.getElementById('trans-a').addEventListener('input', (e) => {
+            playSound('click');
+            document.getElementById('trans-a-val').innerText = e.target.value;
+            updateCoordStatus();
+        });
+        document.getElementById('trans-b').addEventListener('input', (e) => {
+            playSound('click');
+            document.getElementById('trans-b-val').innerText = e.target.value;
+            updateCoordStatus();
+        });
+        document.getElementById('dil-k').addEventListener('input', (e) => {
+            playSound('click');
+            document.getElementById('dil-k-val').innerText = e.target.value;
+            updateCoordStatus();
+        });
+
+        // Reflection choices trigger
+        function selectReflection(refType) {
+            playSound('click');
+            document.getElementById('selected-reflection').value = refType;
+            
+            // Styling selected button
+            const buttons = document.querySelectorAll('.ref-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('border-cyan-500', 'bg-cyan-950/40');
+                btn.classList.add('border-slate-700', 'bg-slate-950');
+            });
+            event.currentTarget.classList.add('border-cyan-500', 'bg-cyan-950/40');
+            event.currentTarget.classList.remove('border-slate-700', 'bg-slate-950');
+            
+            updateCoordStatus();
+        }
+
+        // Rotation choices trigger
+        function selectRotation(deg) {
+            playSound('click');
+            document.getElementById('selected-rotation').value = deg;
+            
+            const buttons = document.querySelectorAll('.rot-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('border-fuchsia-500', 'bg-fuchsia-950/40');
+                btn.classList.add('border-slate-700', 'bg-slate-950');
+            });
+            event.currentTarget.classList.add('border-fuchsia-500', 'bg-fuchsia-950/40');
+            event.currentTarget.classList.remove('border-slate-700', 'bg-slate-950');
+            
+            updateCoordStatus();
+        }
+
+        // Final boss step 1 reflection choices
+        function selectCompRef(ref) {
+            playSound('click');
+            document.getElementById('comp-ref-val').value = ref;
+            const buttons = document.querySelectorAll('.comp-ref-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('border-cyan-500', 'bg-cyan-950/40');
+                btn.classList.add('border-slate-800', 'bg-slate-900');
+            });
+            event.currentTarget.classList.add('border-cyan-500', 'bg-cyan-950/40');
+            event.currentTarget.classList.remove('border-slate-800', 'bg-slate-900');
+            updateCoordStatus();
+        }
+
+        // Update coordinate calculation values on real-time board footer
+        function updateCoordStatus() {
+            const active = levels[currentLevel];
+            const calc = active.getCalculated();
+            let label = "A'";
+            if (currentLevel === 2) label = "B'";
+            if (currentLevel === 3) label = "P'";
+            if (currentLevel === 4) label = "Q'";
+            if (currentLevel === 5) label = "X'";
+            
+            document.getElementById('live-coords').innerText = `Prediksi ${label}: (${calc.x}, ${calc.y})`;
+            document.getElementById('coord-status-text').innerHTML = `Langkah: <span class="text-slate-300">${active.getStepDescription()}</span>`;
+        }
+
+        // Handle mouse click tracking on canvas just to show student the raw Cartesian click value
+        canvas.addEventListener('mousemove', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const gridCoord = toGrid(mouseX, mouseY);
+            
+            // Prevent out of grid bounds
+            if (Math.abs(gridCoord.x) <= 10 && Math.abs(gridCoord.y) <= 10) {
+                document.getElementById('live-coords').innerText = `Cursor: (${gridCoord.x}, ${gridCoord.y})`;
+            }
+        });
+
+        canvas.addEventListener('mouseleave', function() {
+            updateCoordStatus();
+        });
+
+        // ACTION BUTTON TRIGGERED
+        document.getElementById('jump-btn').addEventListener('click', function() {
+            const active = levels[currentLevel];
+            const correct = active.validate();
+            
+            if (correct) {
+                // Success
+                playSound('success');
+                score += 100;
+                document.getElementById('score-val').innerText = score.toString().padStart(3, '0');
+                
+                // Show Custom modal
+                showModal(true);
+            } else {
+                // Wrong
+                playSound('fail');
+                playerHP -= 20;
+                if (playerHP < 0) playerHP = 0;
+                document.getElementById('hp-bar').style.width = playerHP + '%';
+                
+                if (playerHP <= 0) {
+                    showModal(false, true); // Game over state
+                } else {
+                    showModal(false, false); // Normal fail state
+                }
+            }
+        });
+
+
+        function showModal(isSuccess, isGameOver = false) {
+            const modal = document.getElementById('game-modal');
+            const icon = document.getElementById('modal-icon');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            const actionBtn = document.getElementById('modal-action-btn');
+
+            modal.classList.remove('hidden');
+
+            if (isSuccess) {
+                icon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+                title.innerText = "LOMPATAN BERHASIL!";
+                title.className = "text-xl font-bold font-orbitron tracking-wide text-emerald-400 mb-3";
+                
+                const active = levels[currentLevel];
+                body.innerHTML = `Luar biasa! Formulasi transformasimu berhasil memindahkan objek tepat ke target <strong class="text-white">(${active.targetPoint.x}, ${active.targetPoint.y})</strong>.<br><br><span class="text-cyan-400 font-mono text-xs">+100 Skor Berhasil Didapatkan!</span>`;
+                
+                if (currentLevel < 5) {
+                    actionBtn.innerText = "LANJUTKAN MISI BERIKUTNYA";
+                    actionBtn.onclick = function() {
+                        modal.classList.add('hidden');
+                        currentLevel++;
+                        resetLevelInputs();
+                        renderActiveLevelPanel();
+                        updateCoordStatus();
+                    };
+                } else {
+                    playSound('victory');
+                    icon.innerHTML = '<i class="fa-solid fa-trophy text-amber-400"></i>';
+                    title.innerText = "SEMUA MISI BERHASIL!";
+                    body.innerHTML = `Selamat! Kamu berhasil menamatkan game <strong class="text-cyan-400">The Dimension Jumper</strong> dengan skor akhir <strong class="text-amber-400 font-orbitron text-lg">${score}</strong>.<br>Kamu telah resmi menguasai materi <strong>Transformasi Geometri (SMP Kelas IX)</strong>!`;
+                    actionBtn.innerText = "MAINKAN LAGI";
+                    actionBtn.onclick = function() {
+                        window.location.reload();
+                    };
+                }
+            } else {
+                if (isGameOver) {
+                    icon.innerHTML = '<i class="fa-solid fa-circle-xmark text-red-500 animate-bounce"></i>';
+                    title.innerText = "ENERGY EXHAUSTED!";
+                    title.className = "text-xl font-bold font-orbitron tracking-wide text-red-500 mb-3";
+                    body.innerHTML = `Maaf, energi penjelajah dimensimu habis!<br>Glitch menguasai koordinat Kartesius.<br><br><span class="text-rose-400">Ayo belajar lagi dan kuasai materi transformasi koordinatnya!</span>`;
+                    actionBtn.innerText = "COBA LAGI DARI AWAL";
+                    actionBtn.onclick = function() {
+                        window.location.reload();
+                    };
+                } else {
+                    icon.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500 animate-shake"></i>';
+                    title.innerText = "LOMPATAN GAGAL!";
+                    title.className = "text-xl font-bold font-orbitron tracking-wide text-rose-500 mb-3";
+                    
+                    const active = levels[currentLevel];
+                    const calc = active.getCalculated();
+                    
+                    body.innerHTML = `Opps, kalkulasimu kurang tepat. Objek mendarat di koordinat <strong class="text-rose-400">(${calc.x}, ${calc.y})</strong>, bukan di target <strong class="text-emerald-400">(${active.targetPoint.x}, ${active.targetPoint.y})</strong>.<br><br><span class="text-rose-400 font-bold">-20 Energy Cores!</span> Sisa Cores: ${playerHP}%`;
+                    actionBtn.innerText = "HITUNG ULANG KOORDINAT";
+                    actionBtn.onclick = function() {
+                        modal.classList.add('hidden');
+                    };
+                }
+            }
+        }
+
+        function resetLevelInputs() {
+            // Reset sliders to defaults
+            document.getElementById('trans-a').value = 0;
+            document.getElementById('trans-a-val').innerText = 0;
+            document.getElementById('trans-b').value = 0;
+            document.getElementById('trans-b-val').innerText = 0;
+            document.getElementById('dil-k').value = 1;
+            document.getElementById('dil-k-val').innerText = 1;
+            
+            // Reset selection values
+            document.getElementById('selected-reflection').value = "";
+            document.getElementById('selected-rotation').value = "";
+            document.getElementById('comp-ref-val').value = "";
+            document.getElementById('comp-trans-a').value = 0;
+            document.getElementById('comp-trans-b').value = 0;
+            
+            // Reset button designs
+            const refButtons = document.querySelectorAll('.ref-btn');
+            refButtons.forEach(btn => btn.classList.remove('border-cyan-500', 'bg-cyan-950/40'));
+            const rotButtons = document.querySelectorAll('.rot-btn');
+            rotButtons.forEach(btn => btn.classList.remove('border-fuchsia-500', 'bg-fuchsia-950/40'));
+            const compButtons = document.querySelectorAll('.comp-ref-btn');
+            compButtons.forEach(btn => btn.classList.remove('border-cyan-500', 'bg-cyan-950/40'));
+        }
+
+        function startGame() {
+            document.getElementById('intro-modal').classList.add('hidden');
+            initAudio();
+            playSound('success');
+            initCanvas();
+            renderActiveLevelPanel();
+            updateCoordStatus();
+            animationLoop();
+        }
+
+        // Resize hook
+        window.addEventListener('resize', () => {
+            initCanvas();
+        });
+
+        // Initialize state on load
+        window.onload = function() {
+            initCanvas();
+        };
+    </script>
+</body>
+</html>
